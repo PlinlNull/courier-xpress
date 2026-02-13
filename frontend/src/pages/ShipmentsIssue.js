@@ -1,0 +1,249 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useEffect, useMemo, useState } from "react";
+import { CourierStatus, UserRole } from "../types";
+import { Search, Filter, Copy, MapPin, ChevronLeft, ChevronRight, RotateCcw, Box, ClipboardCheck, ChevronDown, Loader2, XCircle, } from "lucide-react";
+import { CourierService, ShipmentService, BranchService } from "../services/api";
+const getStatusConfig = (status) => {
+    switch (status) {
+        case CourierStatus.DELIVERY_FAILED:
+            return { label: "ISSUE", styles: "bg-rose-50 text-rose-600 border-rose-100" };
+        default:
+            return { label: status, styles: "bg-slate-50 text-slate-600 border-slate-100" };
+    }
+};
+const formatDateTime = (value) => {
+    if (!value)
+        return "—";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime()))
+        return "—";
+    return d.toLocaleString();
+};
+const formatMoney = (value) => {
+    if (value == null)
+        return "—";
+    return `$${(value / 25000).toFixed(2)}`;
+};
+const calculateVolume = (dimensions) => {
+    if (!dimensions || dimensions === "—")
+        return "—";
+    const match = dimensions.match(/(\d+)\s*x\s*(\d+)\s*x\s*(\d+)/i);
+    if (!match)
+        return "—";
+    const l = parseFloat(match[1]);
+    const w = parseFloat(match[2]);
+    const h = parseFloat(match[3]);
+    if (Number.isNaN(l) || Number.isNaN(w) || Number.isNaN(h))
+        return "—";
+    return ((l * w * h) / 1000000).toFixed(4);
+};
+const IssueDetail = ({ shipment, branches, onBack, onMoveToReturn, onClose }) => {
+    const trackingId = shipment.trackingId || shipment.id;
+    const createdAt = shipment.bookingDate;
+    const updatedAt = shipment.updatedAt || shipment.updated_at || shipment.updateAt || null;
+    const serviceType = shipment.serviceType || "Standard";
+    const sender = shipment.sender || {};
+    const receiver = shipment.receiver || {};
+    const goodsType = shipment.product?.category || shipment.details?.type || "—";
+    const declaredValue = shipment.declaredValue || shipment.details?.declared_value || null;
+    const pickupBranchId = shipment.branch_id || shipment.branchId || shipment.branch || null;
+    const pickupBranchObj = branches.find((b) => (b.id || b.branch_id)?.toString() === pickupBranchId?.toString());
+    const pickupBranchLabel = pickupBranchObj?.name || pickupBranchObj?.branch_code || pickupBranchId || "—";
+    const estimatedDimensions = shipment.product?.dimensions || shipment.details?.dimensions || "—";
+    const estimatedWeight = shipment.product?.weight || shipment.details?.weight || shipment.actualWeight || "—";
+    const estimatedVolume = calculateVolume(estimatedDimensions);
+    const actualDimensions = shipment.details?.actual_dimensions || shipment.actualDimensions || "—";
+    const actualWeight = shipment.actualWeight || shipment.details?.actual_weight || "—";
+    const actualVolume = calculateVolume(actualDimensions);
+    const estimatedCharge = shipment.fee ?? shipment.pricing?.total ?? null;
+    const actualCharge = shipment.actualFee || shipment.pricing?.adjusted_total || shipment.pricing?.total || estimatedCharge || null;
+    const issueContent = shipment.issue?.content ||
+        shipment.issue?.message ||
+        shipment.details?.issue ||
+        shipment.details?.issue_reason ||
+        shipment.issueReason ||
+        shipment.note ||
+        "—";
+    const handleMoveToReturn = () => {
+        alert("Move to return (demo): Status → RETURN. Navigating to Return page.");
+        onMoveToReturn();
+    };
+    const handleClose = () => {
+        alert("Close (demo): Status → CLOSED. Navigating to Delivered page.");
+        onClose();
+    };
+    return (_jsxs("div", { className: "space-y-6", children: [_jsxs("div", { className: "flex items-center justify-between gap-4", children: [_jsx("button", { type: "button", onClick: onBack, className: "inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100", children: "\u2190 Back to list" }), _jsx("span", { className: "text-xs font-semibold text-slate-400", children: "Issue details" })] }), _jsxs("div", { className: "grid grid-cols-1 lg:grid-cols-3 gap-4", children: [_jsxs("div", { className: "bg-white border border-slate-200 rounded-3xl p-5 shadow-sm", children: [_jsx("div", { className: "flex items-center justify-between mb-3", children: _jsx("span", { className: "text-xs font-bold text-slate-500 tracking-wide", children: "Shipment Summary" }) }), _jsxs("div", { className: "space-y-2", children: [_jsxs("div", { className: "flex items-center justify-between gap-2", children: [_jsxs("div", { children: [_jsx("p", { className: "text-[11px] font-semibold text-slate-400 tracking-wide", children: "Tracking Id" }), _jsx("p", { className: "text-sm font-black text-slate-900", children: trackingId })] }), _jsx("button", { type: "button", onClick: () => navigator.clipboard.writeText(trackingId), className: "inline-flex items-center px-2 py-1 rounded-lg border border-slate-200 text-[10px] font-semibold text-slate-500 hover:bg-slate-50", children: "Copy" })] }), _jsxs("div", { className: "grid grid-cols-2 gap-3 text-xs text-slate-600 mt-2", children: [_jsxs("div", { children: [_jsx("p", { className: "font-semibold text-slate-400 mb-0.5", children: "Created At" }), _jsx("p", { className: "font-medium", children: formatDateTime(createdAt) })] }), _jsxs("div", { children: [_jsx("p", { className: "font-semibold text-slate-400 mb-0.5", children: "Last Update" }), _jsx("p", { className: "font-medium", children: formatDateTime(updatedAt) })] })] }), _jsxs("div", { className: "grid grid-cols-2 gap-3 text-xs text-slate-600 mt-2", children: [_jsxs("div", { className: "min-w-0", children: [_jsx("p", { className: "text-[11px] font-semibold text-slate-400 tracking-wide mb-0.5", children: "Service Type" }), _jsx("span", { className: "px-2 py-1 rounded-full text-[11px] font-semibold bg-slate-900 text-white", children: serviceType })] }), _jsxs("div", { children: [_jsx("p", { className: "text-[11px] font-semibold text-slate-400 tracking-wide mb-0.5", children: "Status" }), _jsx("span", { className: "inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-100", children: "Issue" })] })] }), _jsxs("div", { className: "mt-3 grid grid-cols-2 gap-3 text-sm", children: [_jsxs("div", { children: [_jsx("p", { className: "text-[11px] font-semibold text-slate-400 mb-0.5", children: "Estimated Charge" }), _jsx("p", { className: "text-base font-black text-slate-900", children: formatMoney(estimatedCharge) })] }), _jsxs("div", { children: [_jsx("p", { className: "text-[11px] font-semibold text-slate-400 mb-0.5", children: "Actual Charge" }), _jsx("p", { className: "text-base font-black text-slate-900", children: formatMoney(actualCharge) })] })] })] })] }), _jsxs("div", { className: "bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4", children: [_jsxs("div", { children: [_jsx("p", { className: "text-[11px] font-semibold text-slate-400 mb-1", children: "Sender" }), _jsx("p", { className: "text-sm font-bold text-slate-900", children: sender.name || "—" }), _jsx("p", { className: "text-xs text-slate-600", children: sender.phone || "—" }), _jsx("p", { className: "text-xs text-slate-500 mt-1 line-clamp-2", children: sender.address || "—" })] }), _jsxs("div", { className: "border-t border-slate-100 pt-3", children: [_jsx("p", { className: "text-[11px] font-semibold text-slate-400 mb-1", children: "Receiver" }), _jsx("p", { className: "text-sm font-bold text-slate-900", children: receiver.name || "—" }), _jsx("p", { className: "text-xs text-slate-600", children: receiver.phone || "—" }), _jsx("p", { className: "text-xs text-slate-500 mt-1 line-clamp-2", children: receiver.address || "—" })] }), _jsxs("div", { className: "border-t border-slate-100 pt-3 grid grid-cols-2 gap-3 text-xs", children: [_jsxs("div", { children: [_jsx("p", { className: "text-[11px] font-semibold text-slate-400 mb-0.5", children: "Pickup Branch" }), _jsx("p", { className: "font-medium text-slate-700", children: pickupBranchLabel })] }), _jsxs("div", { children: [_jsx("p", { className: "text-[11px] font-semibold text-slate-400 mb-0.5", children: "Delivery Branch" }), _jsx("p", { className: "font-medium text-slate-500", children: "\u2014" })] })] })] }), _jsxs("div", { className: "bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3", children: [_jsx("div", { className: "flex items-center justify-between mb-2", children: _jsx("p", { className: "text-[11px] font-semibold text-slate-400", children: "Parcel Info" }) }), _jsxs("div", { className: "space-y-2 text-xs text-slate-700", children: [_jsxs("div", { className: "flex items-center justify-between gap-3", children: [_jsx("span", { className: "font-semibold text-slate-500", children: "Goods Type" }), _jsx("span", { className: "font-bold text-slate-900", children: goodsType })] }), _jsxs("div", { className: "flex items-center justify-between gap-3", children: [_jsx("span", { className: "font-semibold text-slate-500", children: "Declared Value" }), _jsx("span", { className: "font-bold text-slate-900", children: declaredValue != null ? `${declaredValue} VND` : "—" })] }), _jsxs("div", { className: "grid grid-cols-2 gap-3 pt-2 text-[11px]", children: [_jsxs("div", { className: "space-y-1", children: [_jsx("p", { className: "font-semibold text-slate-400", children: "Est. Volume (m\u00B3)" }), _jsx("p", { className: "text-xs font-bold text-slate-900", children: estimatedVolume }), _jsx("p", { className: "font-semibold text-slate-400", children: "Est. Dimensions (L x W x H)" }), _jsx("p", { className: "text-xs font-bold text-slate-900", children: estimatedDimensions }), _jsx("p", { className: "font-semibold text-slate-400", children: "Est. Weight" }), _jsx("p", { className: "text-xs font-bold text-slate-900", children: estimatedWeight })] }), _jsxs("div", { className: "space-y-1", children: [_jsx("p", { className: "font-semibold text-slate-400", children: "Actual Volume (m\u00B3)" }), _jsx("p", { className: "text-xs font-bold text-slate-900", children: actualVolume }), _jsx("p", { className: "font-semibold text-slate-400", children: "Actual Dimensions (L x W x H)" }), _jsx("p", { className: "text-xs font-bold text-slate-900", children: actualDimensions }), _jsx("p", { className: "font-semibold text-slate-400", children: "Actual Weight" }), _jsx("p", { className: "text-xs font-bold text-slate-900", children: actualWeight })] })] })] })] })] }), _jsx("div", { className: "space-y-4", children: _jsxs("div", { className: "bg-white border border-slate-200 rounded-3xl p-5 shadow-sm", children: [_jsxs("div", { className: "flex items-center justify-between mb-3", children: [_jsx("h2", { className: "text-sm font-bold text-slate-900", children: "Issue details" }), _jsxs("span", { className: "text-[11px] font-semibold text-slate-400", children: ["ID: ", trackingId] })] }), _jsx("div", { className: "rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 whitespace-pre-wrap", children: issueContent }), _jsxs("div", { className: "flex flex-wrap justify-end gap-3 pt-4", children: [_jsx("button", { type: "button", onClick: handleMoveToReturn, className: "inline-flex items-center px-4 py-2 rounded-xl text-xs font-bold border transition-colors bg-slate-900 border-slate-900 text-white hover:bg-slate-800", children: "Move to return" }), _jsx("button", { type: "button", onClick: handleClose, className: "inline-flex items-center px-4 py-2 rounded-xl text-xs font-bold border transition-colors bg-white border-slate-200 text-slate-700 hover:bg-slate-50", children: "Move to Close" })] })] }) })] }));
+};
+export default function ShipmentsIssue({ user, setView }) {
+    const isCustomer = user.role === UserRole.CUSTOMER;
+    const isAdmin = user.role === UserRole.ADMIN;
+    const [selectedShipment, setSelectedShipment] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [showFilters, setShowFilters] = useState(true);
+    const [copiedId, setCopiedId] = useState(null);
+    const [filters, setFilters] = useState({
+        orderId: "",
+        branch: "",
+        serviceType: "",
+    });
+    const [rows, setRows] = useState([]);
+    const [branches, setBranches] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    useEffect(() => {
+        const fetchData = async () => {
+            setLoading(true);
+            setError(null);
+            try {
+                const params = { per_page: 1000 };
+                let response;
+                try {
+                    response = await ShipmentService.getAll(params);
+                }
+                catch {
+                    response = await CourierService.getAll(params);
+                }
+                if (response.data.success) {
+                    const transformed = response.data.data.map((courier) => ({
+                        id: courier.id,
+                        trackingId: courier.trackingId,
+                        branch: courier.branchId || "N/A",
+                        branchId: courier.branchId,
+                        vehicleType: courier.vehicleType || "N/A",
+                        sender: courier.sender,
+                        receiver: courier.receiver,
+                        route: {
+                            pickup: courier.sender.address,
+                            delivery: courier.receiver.address,
+                        },
+                        serviceType: courier.serviceType || "Standard",
+                        product: {
+                            category: courier.details.type,
+                            weight: courier.details.weight,
+                            dimensions: courier.details.dimensions,
+                        },
+                        details: courier.details,
+                        fee: courier.pricing?.total ?? courier.fee,
+                        pricing: courier.pricing,
+                        status: courier.status,
+                        bookingDate: courier.bookingDate,
+                        updatedAt: courier.updatedAt,
+                        actualWeight: courier.actualWeight,
+                        actualFee: courier.actualFee,
+                        paymentMethod: courier.paymentMethod,
+                        note: courier.note,
+                        issue: courier.issue,
+                        issueReason: courier.issueReason,
+                    }));
+                    setRows(transformed);
+                }
+                else {
+                    setError("Failed to load shipments");
+                }
+            }
+            catch (e) {
+                console.error("Error fetching shipments:", e);
+                setError(e.response?.data?.message || "Failed to load shipments");
+            }
+            finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, [user]);
+    useEffect(() => {
+        const fetchBranches = async () => {
+            try {
+                const response = await BranchService.getAll();
+                if (response.data.success || response.data.data) {
+                    setBranches(response.data.data || response.data);
+                }
+            }
+            catch (e) {
+                console.error("Error fetching branches:", e);
+            }
+        };
+        if (isAdmin)
+            fetchBranches();
+    }, [isAdmin]);
+    const handleCopy = (id) => {
+        navigator.clipboard.writeText(id);
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
+    };
+    const resetFilters = (e) => {
+        e?.stopPropagation();
+        setFilters({ orderId: "", branch: "", serviceType: "" });
+    };
+    const issueRows = useMemo(() => {
+        return rows.filter((r) => r.status === CourierStatus.DELIVERY_FAILED);
+    }, [rows]);
+    const finalData = useMemo(() => {
+        return issueRows.filter((item) => {
+            let branchMatches = true;
+            if (user.role !== UserRole.AGENT && user.role !== UserRole.CUSTOMER && filters.branch !== "") {
+                // Find the branch that matches the filter value (by name or branch_code)
+                const selectedBranch = branches.find((b) => (b.name || b.branch_code) === filters.branch);
+                if (selectedBranch) {
+                    // Match against the branch ID
+                    branchMatches = item.branch === (selectedBranch.id || selectedBranch.branch_id)?.toString();
+                }
+                else {
+                    branchMatches = false;
+                }
+            }
+            return item.id.toLowerCase().includes(filters.orderId.toLowerCase()) && branchMatches;
+        });
+    }, [issueRows, filters, user, isCustomer, branches]);
+    const itemsPerPage = 10;
+    const totalPages = Math.max(1, Math.ceil(finalData.length / itemsPerPage));
+    const safePage = Math.min(Math.max(1, currentPage), totalPages);
+    const paginatedData = finalData.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
+    useEffect(() => setCurrentPage(1), [filters.orderId, filters.branch, filters.serviceType]);
+    if (selectedShipment) {
+        return (_jsx(IssueDetail, { shipment: selectedShipment, branches: branches, onBack: () => setSelectedShipment(null), onMoveToReturn: () => setView("SHIPMENTS_RETURN"), onClose: () => setView("SHIPMENTS_DELIVERED") }));
+    }
+    return (_jsxs("div", { className: "space-y-6 animate-in fade-in duration-500", children: [_jsx("div", { className: "flex items-center justify-between", children: _jsx("h1", { className: "text-2xl font-black text-slate-900 tracking-tight", children: "Issue Shipments" }) }), _jsxs("section", { className: "bg-white rounded-[24px] border border-slate-200 shadow-sm overflow-hidden transition-all", children: [_jsxs("div", { className: "p-4 px-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between", children: [_jsxs("div", { className: "flex items-center gap-2 cursor-pointer group", onClick: () => setShowFilters(!showFilters), children: [_jsx(Filter, { size: 16, className: "text-slate-400 group-hover:text-slate-600 transition-colors" }), _jsx("span", { className: "font-bold text-slate-700 text-sm uppercase tracking-wider", children: "Filters" }), _jsx(ChevronDown, { size: 18, className: `text-slate-400 transition-transform duration-300 ${showFilters ? "rotate-180" : ""}` })] }), showFilters && (_jsxs("button", { type: "button", onClick: resetFilters, className: "flex items-center gap-2 text-slate-400 hover:text-[#f97316] text-xs font-bold transition-all px-3 py-1.5 hover:bg-orange-50 rounded-lg group", title: "Reset Filters", children: [_jsx(RotateCcw, { size: 14, className: "group-active:rotate-180 transition-transform" }), "Reset All"] }))] }), showFilters && (_jsxs("div", { className: "p-6 flex flex-col md:flex-row flex-wrap gap-6 animate-in slide-in-from-top-2 duration-200", children: [_jsxs("div", { className: "space-y-2 flex-1", children: [_jsx("label", { className: "text-sm font-bold text-slate-700 ml-1", children: "Tracking ID" }), _jsxs("div", { className: "relative", children: [_jsx(Search, { size: 16, className: "absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" }), _jsx("input", { type: "text", placeholder: "CX-88...", value: filters.orderId, onChange: (e) => {
+                                                    setFilters({ ...filters, orderId: e.target.value });
+                                                    setCurrentPage(1);
+                                                }, className: "w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none focus:bg-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500/40 transition-all font-semibold text-slate-900" })] })] }), user.role === UserRole.ADMIN && (_jsxs("div", { className: "space-y-2 flex-1", children: [_jsx("label", { className: "text-sm font-bold text-slate-700 ml-1", children: "Branch" }), _jsxs("div", { className: "relative", children: [_jsx(MapPin, { size: 16, className: "absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none" }), _jsxs("select", { "aria-label": "Filter by branch", value: filters.branch, onChange: (e) => {
+                                                    setFilters({ ...filters, branch: e.target.value });
+                                                    setCurrentPage(1);
+                                                }, className: "w-full pl-11 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none focus:bg-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500/40 transition-all font-semibold text-slate-900 appearance-none cursor-pointer", children: [_jsx("option", { value: "", children: "All Branches" }), branches.map((branch) => (_jsx("option", { value: branch.name || branch.branch_code, children: branch.name || branch.branch_code }, branch.id || branch.branch_id)))] }), _jsx(ChevronDown, { size: 14, className: "absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" })] })] }))] }))] }), _jsxs("section", { className: "bg-white rounded-[32px] border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[600px]", children: [_jsx("div", { className: "overflow-x-auto", children: _jsxs("table", { className: "w-full text-left border-collapse min-w-[1500px]", children: [_jsx("thead", { children: _jsxs("tr", { className: "bg-slate-50/80 border-b border-slate-100", children: [_jsx("th", { className: "px-4 py-5 text-[10px] font-bold text-slate-500", children: "Shipment ID" }), !isCustomer && (_jsx("th", { className: "px-4 py-5 text-[10px] font-bold text-slate-500", children: "Branch" })), !isCustomer && (_jsx("th", { className: "px-4 py-5 text-[10px] font-bold text-slate-500", children: "Fleet" })), _jsx("th", { className: "px-4 py-5 text-[10px] font-bold text-slate-500", children: "Pickup address" }), _jsx("th", { className: "px-4 py-5 text-[10px] font-bold text-slate-500", children: "Delivery address" }), _jsx("th", { className: "px-4 py-4 text-xs font-bold text-slate-500 text-center", children: _jsxs("div", { className: "flex items-center justify-center gap-1.5", children: [_jsx(Box, { size: 14 }), "Weight"] }) }), _jsx("th", { className: "px-4 py-4 text-xs font-bold text-slate-500 text-center", children: _jsxs("div", { className: "flex items-center justify-center gap-1.5", children: [_jsx(Box, { size: 14 }), "Dimensions"] }) }), _jsx("th", { className: "px-4 py-5 text-[10px] font-bold text-slate-500 text-right", children: "Fee" }), _jsx("th", { className: "px-4 py-5 text-[10px] font-bold text-slate-500 text-center", children: "Status" }), _jsx("th", { className: "px-4 py-5 text-[10px] font-bold text-slate-500 text-right", children: "Action" })] }) }), _jsx("tbody", { className: "divide-y divide-slate-100", children: loading ? (_jsx("tr", { children: _jsx("td", { colSpan: isCustomer ? 7 : 10, className: "px-6 py-20 text-center", children: _jsxs("div", { className: "flex flex-col items-center justify-center gap-4", children: [_jsx(Loader2, { size: 32, className: "animate-spin text-[#f97316]" }), _jsx("p", { className: "text-sm font-semibold text-slate-500", children: "Loading shipments..." })] }) }) })) : error ? (_jsx("tr", { children: _jsx("td", { colSpan: isCustomer ? 7 : 10, className: "px-6 py-20 text-center", children: _jsxs("div", { className: "flex flex-col items-center justify-center gap-4", children: [_jsx(XCircle, { size: 32, className: "text-rose-500" }), _jsx("p", { className: "text-sm font-semibold text-slate-700", children: error }), _jsx("button", { type: "button", onClick: () => window.location.reload(), className: "px-4 py-2 bg-[#f97316] text-white rounded-lg font-bold text-sm hover:bg-[#ea580c] transition-all", children: "Retry" })] }) }) })) : paginatedData.length > 0 ? (paginatedData.map((row) => {
+                                        const statusInfo = getStatusConfig(row.status);
+                                        return (_jsxs("tr", { className: "hover:bg-slate-50/50 transition-colors group", children: [_jsx("td", { className: "px-4 py-5", children: _jsxs("div", { className: "flex items-center gap-2", children: [_jsxs("div", { className: "flex flex-col min-w-0", children: [_jsx("span", { className: "text-sm font-black text-slate-900 leading-none truncate", children: row.trackingId || row.id }), _jsxs("span", { className: "text-[10px] font-bold text-slate-400", children: ["ID: ", row.id] })] }), _jsx("button", { type: "button", onClick: () => handleCopy(row.id), className: "p-1.5 text-slate-300 hover:text-orange-600 transition-all hover:bg-orange-50 rounded-lg", title: "Copy ID", "aria-label": "Copy shipment id", children: copiedId === row.id ? (_jsx(ClipboardCheck, { size: 14, className: "text-emerald-500" })) : (_jsx(Copy, { size: 14 })) })] }) }), !isCustomer && (_jsx("td", { className: "px-4 py-5", children: _jsx("p", { className: "text-sm font-bold text-slate-900 leading-none whitespace-nowrap", children: row.branch }) })), !isCustomer && (_jsx("td", { className: "px-4 py-5", children: _jsx("p", { className: "text-xs font-semibold text-slate-400 whitespace-nowrap", children: row.vehicleType }) })), _jsx("td", { className: "px-4 py-5 max-w-[200px]", children: _jsx("p", { className: "text-xs font-bold text-slate-900 truncate", title: row.route.pickup, children: row.route.pickup }) }), _jsx("td", { className: "px-4 py-5 max-w-[200px]", children: _jsx("p", { className: "text-xs font-bold text-slate-900 truncate", title: row.route.delivery, children: row.route.delivery }) }), _jsx("td", { className: "px-4 py-5 text-center", children: _jsx("p", { className: "text-sm font-bold text-slate-900 whitespace-nowrap", children: row.actualWeight || row.product.weight }) }), _jsx("td", { className: "px-4 py-5 text-center", children: _jsx("p", { className: "text-[10px] text-slate-400 font-medium whitespace-nowrap", children: row.product.dimensions }) }), _jsxs("td", { className: "px-4 py-5 text-right", children: [_jsxs("p", { className: "text-sm font-black text-slate-900 whitespace-nowrap", children: ["$", (row.fee / 25000).toFixed(2)] }), row.paymentMethod && (_jsx("p", { className: "text-[10px] text-slate-400 font-medium", children: row.paymentMethod }))] }), _jsx("td", { className: "px-4 py-5 text-center", children: _jsx("span", { className: `inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap ${statusInfo.styles}`, children: statusInfo.label }) }), _jsx("td", { className: "px-4 py-5 text-right", children: _jsx("button", { type: "button", onClick: () => setSelectedShipment(row), className: "inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors", children: "View detail" }) })] }, row.id));
+                                    })) : (_jsx("tr", { children: _jsx("td", { colSpan: isCustomer ? 7 : 10, className: "py-32 text-center", children: _jsxs("div", { className: "flex flex-col items-center gap-4 text-slate-300", children: [_jsx(Box, { size: 64, strokeWidth: 1 }), _jsxs("div", { className: "space-y-1", children: [_jsx("p", { className: "text-lg font-black text-slate-400", children: "No shipments found" }), _jsx("p", { className: "text-sm font-medium", children: "Try adjusting your filters." })] })] }) }) })) })] }) }), _jsxs("div", { className: "px-6 py-5 bg-slate-50/50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 mt-auto", children: [_jsxs("p", { className: "text-xs font-bold text-slate-500", children: ["Showing", " ", _jsxs("span", { className: "text-slate-900 font-black", children: [finalData.length > 0
+                                                ? Math.min(finalData.length, (currentPage - 1) * itemsPerPage + 1)
+                                                : 0, "-", Math.min(finalData.length, currentPage * itemsPerPage)] }), " ", "of ", _jsx("span", { className: "text-slate-900 font-black", children: finalData.length }), " shipments"] }), _jsxs("div", { className: "flex items-center gap-2", children: [_jsx("button", { type: "button", "aria-label": "Previous page", disabled: currentPage === 1, onClick: () => setCurrentPage((prev) => Math.max(1, prev - 1)), className: "p-2.5 border border-slate-200 rounded-xl hover:bg-white disabled:opacity-30 transition-all shadow-sm bg-white text-slate-600", children: _jsx(ChevronLeft, { size: 16 }) }), _jsx("div", { className: "flex items-center gap-1.5", children: (() => {
+                                            const maxVisible = 7;
+                                            const total = totalPages;
+                                            const current = safePage;
+                                            const pages = [];
+                                            const pushRange = (start, end) => {
+                                                for (let p = start; p <= end; p++)
+                                                    pages.push(p);
+                                            };
+                                            if (total <= maxVisible) {
+                                                pushRange(1, total);
+                                            }
+                                            else {
+                                                const left = Math.max(1, current - 2);
+                                                const right = Math.min(total, current + 2);
+                                                pages.push(1);
+                                                if (left > 2)
+                                                    pages.push(-1);
+                                                pushRange(Math.max(2, left), Math.min(total - 1, right));
+                                                if (right < total - 1)
+                                                    pages.push(-1);
+                                                pages.push(total);
+                                            }
+                                            return pages.map((p, idx) => {
+                                                if (p === -1) {
+                                                    return (_jsx("span", { className: "w-9 text-center text-xs font-black text-slate-300", children: "\u2026" }, `ellipsis-${idx}`));
+                                                }
+                                                return (_jsx("button", { type: "button", onClick: () => setCurrentPage(p), className: `w-9 h-9 rounded-xl text-xs font-black transition-all border ${current === p
+                                                        ? "bg-slate-900 text-white shadow-lg border-slate-900"
+                                                        : "bg-white text-slate-400 border-slate-200 hover:text-slate-900 hover:border-slate-400"}`, "aria-label": `Page ${p}`, children: p }, p));
+                                            });
+                                        })() }), _jsx("button", { type: "button", "aria-label": "Next page", disabled: currentPage === totalPages || totalPages === 0, onClick: () => setCurrentPage((prev) => Math.min(totalPages, prev + 1)), className: "p-2.5 border border-slate-200 rounded-xl hover:bg-white disabled:opacity-30 transition-all shadow-sm bg-white text-slate-600", children: _jsx(ChevronRight, { size: 16 }) })] })] })] })] }));
+}
