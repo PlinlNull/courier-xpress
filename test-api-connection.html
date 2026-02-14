@@ -238,15 +238,15 @@
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        email: 'test@example.com',
+                        email: 'test1771053172422@example.com',
                         password: 'password123'
                     })
                 });
 
                 const data = await response.json();
                 
-                if (response.ok && data.token) {
-                    authToken = data.token;
+                if (response.ok && data.data.token) {
+                    authToken = data.data.token;
                     document.getElementById('meButton').disabled = false;
                     resultDiv.className = 'result success';
                     resultDiv.textContent = `✅ Đăng nhập thành công!\n\nStatus: ${response.status}\n\nToken đã được lưu.\n\nResponse:\n${JSON.stringify(data, null, 2)}`;

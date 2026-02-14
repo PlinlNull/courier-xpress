@@ -1,94 +1,73 @@
-# CourierXpress – Automated Courier Operations Platform
+# React + TypeScript + Vite
 
-CourierXpress is an automated courier operations website designed to digitize and streamline end-to-end logistics workflows — from booking shipments to real-time tracking, billing, notifications, and operational reporting.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-The project addresses common courier-industry pain points such as fragmented manual processes, data inaccuracy, workflow delays, and limited customer transparency by centralizing shipment management and automating key operational steps.
+Currently, two official plugins are available:
 
----
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
 
-## 📌 Project Overview
+## React Compiler
 
-**CourierXpress** provides a role-based courier management system that helps:
-- Centralize shipment creation and operational handling
-- Improve shipment transparency with clearer progress visibility
-- Reduce manual work through automated workflows (fee calculation, status updates, notifications)
-- Support reporting and dashboards for operational tracking
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
----
+## Expanding the ESLint configuration
 
-## 👥 Team Members
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
 
-- **Nguyen Hoang Hiep** (Student1685539) — Leader  
-- **Dao Nguyen Phuoc** (Student1685498) — Group Member  
-- **Pham Kim Nghi** (Student1685515) — Group Member  
-- **Le Hong Duc Plinl** (Student1686149) — Group Member  
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
 
----
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
 
-## 🎯 Project Objectives
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+```
 
-- **🔍 Transparency**
-  - Real-time shipment tracking
-  - Clear shipment progress visibility
-  - Centralized shipment records to reduce miscommunication
+You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
 
-- **🤖 Automation**
-  - Automate booking workflows
-  - Automate billing/invoicing, notifications, reporting
-  - Reduce manual workload and operational errors
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
 
-- **🎓 Practical Experience**
-  - Apply full-stack web development skills to a real-world logistics domain
-  - Model courier operations and e-commerce delivery flows in a scalable system
-
----
-
-## 🛠️ Technologies Used
-
-- **Backend:** PHP 7.2+ (Laravel) + NodeJS  
-- **Frontend:** HTML5, CSS3, TailwindCSS, ReactJS, jQuery  
-- **Database:** MySQL 8.0+  
-- **Tools:** VS Code, Git, Browser, Figma  
-
----
-
-## 🔄 Core Roles & Main Flows
-
-CourierXpress supports role-based access control with three primary roles:
-
-### 🔑 Admin
-- Manage overall system configuration
-- Manage user accounts (branches/staff/drivers/customers)
-- View consolidated dashboards & reports
-
-### 🧑‍💼 Agent (Branch/Staff)
-- Handle operational shipment tasks
-- Confirm pickup schedules and update shipment statuses
-- Support customers during pickup/delivery processes
-
-### 👤 Customer
-- Create shipment orders
-- Track shipment progress
-- View and manage shipment history
-
----
-
-## ✅ Core Features (High Level)
-
-- **Booking Management**
-- **Real-time Tracking**
-- **Billing & Invoicing**
-- **Reporting & Statistics**
-- **Notifications (status updates)**
-
----
-
-## 📺 Demo Video
-
-Project demo: https://youtu.be/E_ce_1n2Beo
-
----
-
-## 📄 Notes
-
-This is an academic project focused on designing a practical end-to-end courier workflow system using a modern full-stack web architecture.
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+```
